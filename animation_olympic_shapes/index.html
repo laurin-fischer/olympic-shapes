@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Animationen</title>
+<style>
+* {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+        }
+body {
+width: 100vw;
+height: 100vh;
+background: white;
+overflow: hidden;
+cursor: pointer;
+        }
+.header {
+position: fixed;
+top: 20px;
+left: 50%;
+transform: translateX(-50%);
+z-index: 1000;
+pointer-events: none;
+        }
+.header img {
+height: 100px;
+width: auto;
+user-select: none;
+-webkit-user-select: none;
+-moz-user-select: none;
+-ms-user-select: none;
+        }
+.video-container {
+position: relative;
+width: 100%;
+height: 100%;
+        }
+.video-layer {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+display: none;
+pointer-events: none;
+        }
+.video-layer.active {
+display: block;
+        }
+.video-layer video {
+width: 100%;
+height: 100%;
+object-fit: contain;
+        }
+</style>
+</head>
+<body>
+<div class="header">
+<img src="img/sports_outlines_graphic_no_background.png" alt="Sports Outlines">
+</div>
+<div class="video-container" id="videoContainer">
+<div class="video-layer">
+<video muted playsinline preload="auto">
+<source src="videos/gym.mov" type="video/quicktime">
+</video>
+</div>
+<div class="video-layer">
+<video muted playsinline preload="auto">
+<source src="videos/hoop.mov" type="video/quicktime">
+</video>
+</div>
+<div class="video-layer">
+<video muted playsinline preload="auto">
+<source src="videos/skate.mov" type="video/quicktime">
+</video>
+</div>
+<div class="video-layer">
+<video muted playsinline preload="auto">
+<source src="videos/swim.mov" type="video/quicktime">
+</video>
+</div>
+<div class="video-layer">
+<video muted playsinline preload="auto">
+<source src="videos/sprint.mov" type="video/quicktime">
+</video>
+</div>
+</div>
+<script>
+const layers = document.querySelectorAll('.video-layer');
+const videos = document.querySelectorAll('video');
+let lastIndex = -1;
+const videoStates = Array(videos.length).fill(false); // Tracking welches Video gerade läuft
+
+// Event Listener für Video-Ende
+videos.forEach((video, index) => {
+video.addEventListener('ended', () => {
+layers[index].classList.remove('active');
+video.currentTime = 0;
+videoStates[index] = false;
+            });
+
+// Video beim Laden auf ersten Frame setzen
+video.addEventListener('loadeddata', () => {
+video.currentTime = 0;
+            });
+        });
+
+document.body.addEventListener('click', async () => {
+let randomIndex;
+            
+// Wähle ein anderes Video als das letzte
+do {
+randomIndex = Math.floor(Math.random() * layers.length);
+            } while (randomIndex === lastIndex && layers.length > 1);
+            
+lastIndex = randomIndex;
+
+// Wenn dieses Video bereits läuft, ignoriere den Klick
+if (videoStates[randomIndex]) {
+return;
+            }
+
+const layer = layers[randomIndex];
+const video = videos[randomIndex];
+
+// Setze Video zurück und warte darauf
+video.pause();
+video.currentTime = 0;
+            
+// Warte bis der Seek abgeschlossen ist
+await new Promise(resolve => {
+const seeked = () => {
+video.removeEventListener('seeked', seeked);
+resolve();
+                };
+video.addEventListener('seeked', seeked);
+// Fallback falls seeked nicht feuert
+setTimeout(resolve, 100);
+            });
+
+// Markiere Video als laufend
+videoStates[randomIndex] = true;
+
+// Jetzt Video sichtbar machen und abspielen
+layer.classList.add('active');
+            
+try {
+await video.play();
+            } catch (err) {
+console.log('Play error:', err);
+videoStates[randomIndex] = false;
+            }
+        });
+</script>
+</body>
+</html>
